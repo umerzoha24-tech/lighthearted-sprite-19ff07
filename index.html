@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead Reply Automation – Sort Enquiries & Draft Replies</title>
+<meta name="description" content="A workflow tool that sorts incoming customer enquiries, sets priority, routes them to the right team and drafts a reply. Built by Zoha Umer.">
+<style>
+  :root{--bg:#f5f6fb;--ink:#1b2133;--muted:#5b6479;--brand:#3b4bd8;--brand-d:#2a37a8;--card:#fff;--line:#e1e4f0;--ok:#1f7a4d;--warn:#b45f06;--hot:#c0392b}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+  .badge{display:inline-block;background:#e8eaff;border:1px solid #c9ceff;color:var(--brand-d);font-size:13px;padding:4px 10px;border-radius:999px;font-weight:600}
+  header{padding:48px 0 24px}
+  h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:14px 0 12px;max-width:17em}
+  header p{color:var(--muted);max-width:40em;margin:0}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:16px 0 40px}
+  @media(max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+  h2{font-size:18px;margin:0 0 12px}
+  label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+  input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  textarea{min-height:110px;resize:vertical}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button{font:inherit;border:0;border-radius:10px;padding:11px 18px;font-weight:600;cursor:pointer}
+  .primary{background:var(--brand);color:#fff}.primary:hover{background:var(--brand-d)}
+  .ghost{background:#eef0fb;color:var(--brand-d)}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;margin-right:6px}
+  .p-high{background:#fde8e6;color:var(--hot)}.p-med{background:#fff1dc;color:var(--warn)}.p-low{background:#e3f5ea;color:var(--ok)}
+  .tag{background:#eef0fb;color:var(--brand-d)}
+  .steps{margin:14px 0 0;padding:0;list-style:none}
+  .steps li{display:flex;gap:10px;margin:8px 0;color:var(--muted)}
+  .steps b{color:var(--brand);min-width:1.4em}
+  pre{white-space:pre-wrap;font:inherit;background:#f8f9fe;border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0 0}
+  .empty{color:var(--muted)}
+  .note{font-size:13px;color:var(--muted);margin-top:12px}
+  footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">A project by Zoha Umer</span>
+    <h1>Lead reply automation: sort every enquiry and draft the answer</h1>
+    <p>Paste an incoming enquiry. The tool reads it, decides what it is about, sets a priority, picks the right team and drafts a reply in seconds, so no lead waits hours for a response.</p>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Incoming enquiry</h2>
+      <form id="f">
+        <label for="name">Name</label>
+        <input id="name" value="Sara" autocomplete="off">
+        <label for="biz">Your business</label>
+        <input id="biz" value="Northwind Studio" autocomplete="off">
+        <label for="msg">Message</label>
+        <textarea id="msg">Hi, I need a quote for a 5 page website for my bakery. Can we talk this week? We want to launch next month.</textarea>
+        <div class="row">
+          <button class="primary" type="submit">Process enquiry</button>
+          <button class="ghost" type="button" id="ex1">Try: support issue</button>
+          <button class="ghost" type="button" id="ex2">Try: general question</button>
+        </div>
+      </form>
+      <ul class="steps">
+        <li><b>1</b>Read the message and detect the topic</li>
+        <li><b>2</b>Score urgency and buying intent</li>
+        <li><b>3</b>Route to the right team</li>
+        <li><b>4</b>Draft a personal reply for approval</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Result</h2>
+      <div id="out" class="empty">Press “Process enquiry” to see the result.</div>
+      <p class="note">This version uses simple rules so it runs in the browser with no account or API key. Nothing is sent or stored. A full build connects your email or form, an AI model for natural replies, and your CRM or sheet.</p>
+    </div>
+  </div>
+
+  <footer>Built by Zoha Umer · AI chatbots, workflow automation and web apps for small businesses. Message me on LinkedIn about your workflow.</footer>
+</div>
+
+<script>
+const TOPICS = [
+  {name:"Quote / pricing", team:"Sales", k:["quote","price","pricing","cost","how much","budget","proposal","estimate"]},
+  {name:"Booking / meeting", team:"Sales", k:["book","call","meeting","appointment","schedule","talk","demo"]},
+  {name:"Support issue", team:"Support", k:["problem","issue","broken","error","not working","refund","complaint","bug","help me"]},
+  {name:"Partnership", team:"Management", k:["partner","collaborat","sponsor","invest"]}
+];
+const URGENT = ["urgent","asap","today","tomorrow","this week","deadline","immediately","next month","soon"];
+const BUY = ["quote","price","cost","budget","hire","need a","want a","launch","proposal","buy","order"];
+
+function analyse(m){
+  const t = m.toLowerCase();
+  const hit = TOPICS.map(x => ({x, n:x.k.filter(w => t.includes(w)).length})).sort((a,b) => b.n - a.n)[0];
+  const topic = hit.n ? hit.x : {name:"General question", team:"Info desk"};
+  const urg = URGENT.filter(w => t.includes(w)).length;
+  const buy = BUY.filter(w => t.includes(w)).length;
+  const score = urg*2 + buy*2 + (topic.team === "Support" ? 2 : 0);
+  const prio = score >= 5 ? ["High","p-high"] : score >= 2 ? ["Medium","p-med"] : ["Low","p-low"];
+  return {topic, prio, urg, buy};
+}
+function draft(n, biz, a){
+  const hi = "Hi " + (n || "there") + ",\n\nThank you for contacting " + (biz || "us") + ". ";
+  const bye = "\n\nBest regards,\n" + (biz || "The team");
+  if(a.topic.name === "Quote / pricing") return hi + "I'd be happy to prepare a quote. To keep it accurate, could you confirm the scope, your preferred timeline and any examples you like? I can send you an estimate within one working day." + bye;
+  if(a.topic.name === "Booking / meeting") return hi + "I'd love to arrange a call. Here are a few times this week: tomorrow 11:00, Thursday 15:00 or Friday 10:00. Reply with the one that suits you and I'll confirm." + bye;
+  if(a.topic.name === "Support issue") return hi + "I'm sorry about the trouble. A support specialist has been notified and will reply shortly. To speed things up, please send a short description and a screenshot if you have one." + bye;
+  if(a.topic.name === "Partnership") return hi + "Thanks for reaching out about working together. I've passed your message to the right person, who will respond with next steps." + bye;
+  return hi + "Thanks for your message. Could you tell me a little more about what you need so I can point you to the right person?" + bye;
+}
+function esc(s){ return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+const out = document.getElementById('out');
+document.getElementById('f').onsubmit = e => {
+  e.preventDefault();
+  const n = document.getElementById('name').value.trim(), b = document.getElementById('biz').value.trim(), m = document.getElementById('msg').value.trim();
+  if(!m){ out.textContent = "Please enter a message."; return; }
+  const a = analyse(m);
+  out.className = '';
+  out.innerHTML = '<div><span class="pill ' + a.prio[1] + '">' + a.prio[0] + ' priority</span><span class="pill tag">' + esc(a.topic.name) + '</span><span class="pill tag">Route to: ' + a.topic.team + '</span></div>' +
+    '<p class="note" style="margin-top:10px">Signals found: ' + a.buy + ' buying, ' + a.urg + ' urgency.</p>' +
+    '<b>Drafted reply (for approval)</b><pre>' + esc(draft(n, b, a)) + '</pre>';
+};
+document.getElementById('ex1').onclick = () => { document.getElementById('msg').value = "My order arrived broken and I need a refund urgently, this is the second problem."; };
+document.getElementById('ex2').onclick = () => { document.getElementById('msg').value = "Do you have an office I can visit?"; };
+</script>
+</body>
+</html>
